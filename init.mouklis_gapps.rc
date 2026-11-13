@@ -1,0 +1,59 @@
+# MouklisOS Optional Google Services - V4.3.1 request/ack smart installer + guarded activation/removal
+# Google application binaries are not shipped by MouklisOS.
+#
+# The Google payload is prepared by /system/bin/mouklis_gapps.sh while Android is
+# running, but it is mounted by Aaropa initrd before Android /init starts.
+
+service mouklis_gapps_installer /system/bin/mouklis_gapps.sh install
+    class core
+    user root
+    group root system media_rw
+    oneshot
+    disabled
+
+service mouklis_gapps_remover /system/bin/mouklis_gapps.sh remove
+    class core
+    user root
+    group root system media_rw
+    oneshot
+    disabled
+
+service mouklis_gapps_status_sync /system/bin/mouklis_gapps.sh status-sync
+    class core
+    user root
+    group root system
+    oneshot
+    disabled
+
+service mouklis_gapps_boot_success /system/bin/mouklis_gapps.sh boot-success
+    class core
+    user root
+    group root system
+    oneshot
+    disabled
+
+# Aaropa already mounted (or deliberately skipped) the optional payload before
+# Android /init started.  post-fs-data now only mirrors persistent marker files
+# into Android properties for the Gaming Center UI; it no longer mounts GApps.
+on post-fs-data
+    mkdir /data/local/mouklis 0777 system system
+    start mouklis_gapps_status_sync
+
+# Installation requests use a unique token instead of a sticky 0/1 property.
+# The installer echoes the same token into sys.mouklis.gapps_ack immediately when
+# the init service actually starts, so Settings can distinguish "request sent"
+# from "installer process started".
+on property:sys.mouklis.gapps_request=*
+    start mouklis_gapps_installer
+
+# Removal uses the same request/ack pattern. Android first reverts updated system
+# copies; Aaropa then holds the payload in a rollback backup and tests one boot
+# without Google overlays.
+on property:sys.mouklis.gapps_remove_request=*
+    start mouklis_gapps_remover
+
+# Reaching boot_completed permanently accepts a guarded first activation.
+# Runtime health is then verified separately; failures become degraded state
+# without removing Google system packages on the next boot.
+on property:sys.boot_completed=1
+    start mouklis_gapps_boot_success

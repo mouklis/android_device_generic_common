@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    MouklisOS Update Guardian protection policy.
+
+    dependency:
+      provider  = package whose live install/update can temporarily destabilize a dependent app.
+      dependent = foreground application protected while the provider session is active.
+      blockFrom = first PackageInstaller state at which foreground launch protection begins.
+
+    installer-guard:
+      installer = package creating a PackageInstaller session before the target package identity is
+                  known to Android.
+      dependent = visible application protected conservatively until the child package is identified
+                  or the anonymous session ends.
+
+    stabilization-guard:
+      dependent       = application kept closed during a first-runtime stabilization window.
+      requiredPackages= comma-separated packages that must have moved to /data/app before the guard
+                        can enter its quiet completion window.
+      activeProperty  = system property proving the optional runtime is installed/active.
+      activeValues    = comma-separated property values that enable the guard.
+      quietMs         = time all required packages must remain ready with no relevant active package
+                        session before the guard is released.
+
+    The Guardian engine remains generic; product-specific relationships live only in this file.
+-->
+<mouklis-update-guardian version="3">
+    <!-- Protect Play Store from the first observable moment of Google runtime/framework work. -->
+    <dependency
+        provider="com.google.android.gms"
+        dependent="com.android.vending"
+        blockFrom="SESSION_CREATED" />
+    <dependency
+        provider="com.google.android.gsf"
+        dependent="com.android.vending"
+        blockFrom="SESSION_CREATED" />
+
+    <!--
+        Google Play can create background child sessions without appPackageName. Until Android has
+        parsed enough staged data to identify that child, protect the Play Store UI itself. As soon
+        as packageName becomes known this fallback disappears and the direct/dependency rule wins.
+    -->
+    <installer-guard
+        installer="com.android.vending"
+        dependent="com.android.vending"
+        blockFrom="SESSION_CREATED" />
+
+    <!--
+        The LiteGapps base is intentionally immutable under /system/product. On the first activation
+        boot, Play Store and Play services perform their own bootstrap work before PackageInstaller
+        sessions necessarily exist. Keep the Play Store UI closed from the beginning of that boot.
+
+        The guard is released only after BOTH Play Store and Play services have real /data/app
+        updates and those packages remain quiet for 30 seconds. This survives reboots and does not
+        depend on a guessed fixed startup delay.
+    -->
+    <stabilization-guard
+        dependent="com.android.vending"
+        requiredPackages="com.android.vending,com.google.android.gms"
+        activeProperty="persist.sys.mouklis.gapps_state"
+        activeValues="installed,active,degraded"
+        quietMs="30000" />
+</mouklis-update-guardian>

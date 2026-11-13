@@ -1,0 +1,22 @@
+# MouklisOS Init Script - Cleaned & Secure
+
+# تعريف خدمة المونت (السكربت) بدون طلب صلاحيات الروت الوهمية
+service mouklis_mounter /system/bin/mouklis_mount.sh
+    class core
+    user root
+    group root system
+    oneshot
+    disabled
+
+# 1. التفعيل المبكر جداً (عند تجهيز البيانات)
+on post-fs-data
+    mkdir /data/local/mouklis 0777 system system
+    start mouklis_mounter
+
+# 2. تريجر التثبيت من التطبيق (عندما يطلب المستخدم)
+on property:sys.mouklis.start_install=1
+    start mouklis_mounter
+
+# 3. تريجر الحذف
+on property:sys.mouklis.remove_engine=1
+    start mouklis_mounter

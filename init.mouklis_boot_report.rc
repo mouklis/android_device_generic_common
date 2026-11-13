@@ -1,0 +1,38 @@
+# MouklisOS Diagnostics - lifecycle + current boot report
+# Aaropa archives the previous kernel session before Android /init. Android then
+# keeps a lightweight incident journal, records clean power requests, and
+# finalizes one report after sys.boot_completed=1.
+
+service mouklis_boot_report_watch /system/bin/mouklis_boot_report.sh watch
+    class core
+    user root
+    group root system log
+    disabled
+
+service mouklis_boot_report_finalize /system/bin/mouklis_boot_report.sh finalize
+    class late_start
+    user root
+    group root system log media_rw
+    oneshot
+    disabled
+
+service mouklis_boot_report_shutdown /system/bin/mouklis_boot_report.sh shutdown
+    class core
+    user root
+    group root system log
+    oneshot
+    disabled
+
+on post-fs-data
+    mkdir /data/local/mouklis 0755 root root
+    mkdir /data/local/mouklis/diagnostics 0755 root root
+    start mouklis_boot_report_watch
+
+on property:sys.boot_completed=1
+    start mouklis_boot_report_finalize
+
+# Record the Android power request before init tears the system down. A hard
+# reset, power loss or kernel crash will not create this marker, which is itself
+# useful evidence on the next boot.
+on property:sys.powerctl=*
+    start mouklis_boot_report_shutdown
