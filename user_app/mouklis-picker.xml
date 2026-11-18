@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOUKLIS_GLOBAL_PICKER_RC1: initial OS default; user choices remain respected. -->
+<preferred-activities>
+    <item name="com.moklas.moklisos/com.moklas.moklisos.filemanager.SystemFilePickerActivity">
+        <filter>
+            <action name="android.intent.action.GET_CONTENT" />
+            <cat name="android.intent.category.DEFAULT" />
+            <cat name="android.intent.category.OPENABLE" />
+            <type name="*/*" />
+        </filter>
+    </item>
+    <item name="com.moklas.moklisos/com.moklas.moklisos.filemanager.SystemFilePickerActivity">
+        <filter>
+            <action name="android.intent.action.OPEN_DOCUMENT" />
+            <cat name="android.intent.category.DEFAULT" />
+            <cat name="android.intent.category.OPENABLE" />
+            <type name="*/*" />
+        </filter>
+    </item>
+    <item name="com.moklas.moklisos/com.moklas.moklisos.filemanager.SystemFilePickerActivity">
+        <filter>
+            <action name="android.intent.action.CREATE_DOCUMENT" />
+            <cat name="android.intent.category.DEFAULT" />
+            <cat name="android.intent.category.OPENABLE" />
+            <type name="*/*" />
+        </filter>
+    </item>
+    <item name="com.moklas.moklisos/com.moklas.moklisos.filemanager.SystemFilePickerActivity">
+        <filter>
+            <action name="android.intent.action.OPEN_DOCUMENT_TREE" />
+            <cat name="android.intent.category.DEFAULT" />
+        </filter>
+    </item>
+</preferred-activities>
